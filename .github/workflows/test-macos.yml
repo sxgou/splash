@@ -1,0 +1,9 @@
+name: test-macos
+on:
+  push:
+    branches: ["test-macos"]
+jobs:
+  t:
+    runs-on: macos-latest
+    steps:
+      - run: sw_vers; uname -m
