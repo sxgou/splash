@@ -1,0 +1,43 @@
+name: Build M1 1.9.1 runtime
+
+on:
+  push:
+    branches: ["apple7-m1-1.9.1-build"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: apple7-m1-1.9.1-build
+      - name: Select newest released Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_[0-9]*.app | grep -viE 'beta|rc|release_candidate' | sort -V | tail -n 1)
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+      - name: Install the Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+      - name: Install Python 3.13
+        run: brew install python@3.13
+      - name: Build runtime package
+        run: |
+          make -j"$(sysctl -n hw.ncpu)" package \
+            PYTHON_CANDIDATES="$(brew --prefix python@3.13)/bin/python3.13" \
+            RELEASE_VERSION=1.9.1-m1-build
+      - name: Show package
+        run: ls -lh dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: splash-1.9.1-m1-build
+          path: |
+            dist/*.tar.gz
+            dist/*.sha256
